@@ -28,4 +28,14 @@
 /* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
 /**************************************************************************/
 
-$cpp_code
+// Godot Plugins
+// This project uses no native iOS plugins, so the plugin init/deinit hooks
+// required by libgodot's register_ios_api()/unregister_ios_api() are no-ops.
+// libgodot's api.ios declares these WITHOUT extern "C", so the definitions
+// below use C++ linkage to match the mangled symbols.
+
+void godot_apple_embedded_plugins_initialize() {
+}
+
+void godot_apple_embedded_plugins_deinitialize() {
+}
