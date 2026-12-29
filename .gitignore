@@ -3,3 +3,5 @@ Payload/
 *.ipa
 *.dSYM/
 .DS_Store
+CorruptionShelter.xcframework/
+MoltenVK.xcframework/
