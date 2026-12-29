@@ -1,0 +1,53 @@
+workflows:
+  ios-unsigned:
+    name: iOS Unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    scripts:
+      - name: Fetch LFS files, unpack Godot xcframework
+        script: |
+          git lfs install
+          git lfs pull
+          cat splits/pck.* > CorruptionShelter.pck
+          cat splits/xcfw.* > /tmp/xcfw.tar.gz
+          tar -xzf /tmp/xcfw.tar.gz
+          ls -la CorruptionShelter.xcframework/ios-arm64/libgodot.a
+          ls -lh CorruptionShelter.pck
+      - name: Validate project files
+        script: |
+          plutil -lint CorruptionShelter/CorruptionShelter-Info.plist
+          plutil -lint CorruptionShelter/CorruptionShelter.entitlements
+          xcodebuild -version
+          xcodebuild -project CorruptionShelter.xcodeproj -list
+      - name: Build (unsigned)
+        script: |
+          xcodebuild \
+            -project CorruptionShelter.xcodeproj \
+            -scheme CorruptionShelter \
+            -sdk iphoneos \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath ./build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build > build.log 2>&1
+          RC=$?
+          echo "=========== ERROR LINES ==========="
+          grep -n "error:" build.log | head -40
+          echo "=========== ENTRY SYMBOL (should be __Z19apple_embedded_mainiPPc) ==========="
+          nm ./build/DerivedData/CorruptionShelter/Build/Products/Release-iphoneos/CorruptionShelter.app/CorruptionShelter | grep -i apple_embedded | head -5 || true
+          echo "=========== LAST 60 LINES ==========="
+          tail -60 build.log
+          exit $RC
+      - name: Package IPA
+        script: |
+          APP=$(find ./build -type d -name 'CorruptionShelter.app' | head -1)
+          echo "APP=$APP"
+          ls -la "$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry CorruptionShelter-unsigned.ipa Payload
+          ls -lh CorruptionShelter-unsigned.ipa
+    artifacts:
+      - CorruptionShelter-unsigned.ipa
